@@ -25,3 +25,26 @@ variable "instance_type" {
   type        = string
   default     = "t3.micro"
 }
+
+variable "github_repository" {
+  description = "GitHub repository allowed to assume the ECR push role, in owner/name format"
+  type        = string
+  default     = "sepehrjavid/kerberos-infra"
+
+  validation {
+    condition     = can(regex("^[^/]+/[^/]+$", var.github_repository))
+    error_message = "github_repository must use the owner/repository format."
+  }
+}
+
+variable "github_branch" {
+  description = "Git branch allowed to assume the ECR push role"
+  type        = string
+  default     = "main"
+}
+
+variable "ecr_repository_name" {
+  description = "Name of the private ECR repository that stores application images"
+  type        = string
+  default     = "kerberos"
+}
