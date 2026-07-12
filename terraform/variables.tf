@@ -49,9 +49,57 @@ variable "ecr_repository_name" {
   default     = "kerberos"
 }
 
+variable "ecs_container_insights_enabled" {
+  description = "Whether to enable CloudWatch Container Insights for the ECS cluster"
+  type        = bool
+  default     = true
+}
+
 
 variable "ecr_repository_name_echo" {
   description = "Name of the private ECR repository that stores the echo image"
   type        = string
   default     = "kerberos/echo"
+}
+
+variable "vpc_cidr_block" {
+  description = "CIDR block for the VPC that hosts the load balancer and ECS tasks"
+  type        = string
+  default     = "10.0.0.0/16"
+}
+
+variable "app_image" {
+  description = "Container image URI for the ECS task"
+  type        = string
+  default     = "985823270467.dkr.ecr.eu-north-1.amazonaws.com/kerberos:latest"
+}
+
+variable "app_container_port" {
+  description = "Port exposed by the application container"
+  type        = number
+  default     = 30000
+}
+
+variable "app_health_check_path" {
+  description = "HTTP path the ALB uses to check task health"
+  type        = string
+  default     = "/"
+}
+
+variable "app_desired_count" {
+  description = "Initial number of ECS tasks to run"
+  type        = number
+  default     = 2
+}
+
+variable "app_min_capacity" {
+  description = "Minimum number of ECS tasks kept running by autoscaling"
+  type        = number
+  default     = 2
+}
+
+variable "app_max_capacity" {
+  description = "Maximum number of ECS tasks allowed by autoscaling"
+  type        = number
+  default     = 6
 }
