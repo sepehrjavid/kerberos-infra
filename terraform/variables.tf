@@ -48,3 +48,10 @@ variable "ecr_repository_name" {
   type        = string
   default     = "kerberos"
 }
+
+
+variable "ecr_repository_name_echo" {
+  description = "Name of the private ECR repository that stores the echo image"
+  type        = string
+  default     = "kerberos/echo"
+}

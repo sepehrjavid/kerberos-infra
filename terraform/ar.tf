@@ -55,6 +55,19 @@ resource "aws_ecr_repository" "kerberos" {
   }
 }
 
+resource "aws_ecr_repository" "kerberos_echo" {
+  name                 = var.ecr_repository_name_echo
+  image_tag_mutability = "MUTABLE"
+
+  # image_scanning_configuration {
+  #   scan_on_push = true
+  # }
+
+  encryption_configuration {
+    encryption_type = "AES256"
+  }
+}
+
 # GetAuthorizationToken cannot be restricted to a repository ARN. The image
 # upload permissions below are restricted to this repository only.
 data "aws_iam_policy_document" "github_actions_ecr_push" {
@@ -75,7 +88,7 @@ data "aws_iam_policy_document" "github_actions_ecr_push" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = [aws_ecr_repository.kerberos.arn]
+    resources = [aws_ecr_repository.kerberos.arn, aws_ecr_repository.kerberos_echo.arn]
   }
 }
 
