@@ -1,4 +1,6 @@
 resource "aws_ecs_cluster" "kerberos" {
+  count = var.save_cost ? 0 : 1
+
   name = "kerberos-${var.environment}"
 
   setting {
@@ -8,7 +10,9 @@ resource "aws_ecs_cluster" "kerberos" {
 }
 
 resource "aws_ecs_cluster_capacity_providers" "kerberos" {
-  cluster_name = aws_ecs_cluster.kerberos.name
+  count = var.save_cost ? 0 : 1
+
+  cluster_name = aws_ecs_cluster.kerberos[0].name
 
   capacity_providers = [
     "FARGATE",
@@ -22,6 +26,8 @@ resource "aws_ecs_cluster_capacity_providers" "kerberos" {
 }
 
 resource "aws_cloudwatch_log_group" "app" {
+  count = var.save_cost ? 0 : 1
+
   name              = "/ecs/kerberos-${var.environment}"
   retention_in_days = 14
 }
@@ -50,16 +56,18 @@ resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
 }
 
 resource "aws_security_group" "ecs_tasks" {
+  count = var.save_cost ? 0 : 1
+
   name        = "kerberos-${var.environment}-ecs-tasks"
   description = "Allows ALB traffic to ECS tasks"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = aws_vpc.main[0].id
 
   ingress {
     description     = "Application traffic from ALB"
     from_port       = var.app_container_port
     to_port         = var.app_container_port
     protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
+    security_groups = [aws_security_group.alb[0].id]
   }
 
   egress {
@@ -76,6 +84,8 @@ resource "aws_security_group" "ecs_tasks" {
 }
 
 resource "aws_ecs_task_definition" "app" {
+  count = var.save_cost ? 0 : 1
+
   family                   = "kerberos-${var.environment}"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
@@ -108,7 +118,7 @@ resource "aws_ecs_task_definition" "app" {
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          awslogs-group         = aws_cloudwatch_log_group.app.name
+          awslogs-group         = aws_cloudwatch_log_group.app[0].name
           awslogs-region        = var.aws_region
           awslogs-stream-prefix = "kerberos"
         }
@@ -118,9 +128,11 @@ resource "aws_ecs_task_definition" "app" {
 }
 
 resource "aws_ecs_service" "app" {
+  count = var.save_cost ? 0 : 1
+
   name            = "kerberos-${var.environment}"
-  cluster         = aws_ecs_cluster.kerberos.id
-  task_definition = aws_ecs_task_definition.app.arn
+  cluster         = aws_ecs_cluster.kerberos[0].id
+  task_definition = aws_ecs_task_definition.app[0].arn
   desired_count   = var.app_desired_count
 
   deployment_minimum_healthy_percent = 100
@@ -132,14 +144,14 @@ resource "aws_ecs_service" "app" {
   }
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.app.arn
+    target_group_arn = aws_lb_target_group.app[0].arn
     container_name   = "kerberos"
     container_port   = 30000
   }
 
   network_configuration {
     subnets          = values(aws_subnet.private)[*].id
-    security_groups  = [aws_security_group.ecs_tasks.id]
+    security_groups  = [aws_security_group.ecs_tasks[0].id]
     assign_public_ip = false
   }
 
@@ -151,19 +163,23 @@ resource "aws_ecs_service" "app" {
 }
 
 resource "aws_appautoscaling_target" "ecs_service" {
+  count = var.save_cost ? 0 : 1
+
   max_capacity       = var.app_max_capacity
   min_capacity       = var.app_min_capacity
-  resource_id        = "service/${aws_ecs_cluster.kerberos.name}/${aws_ecs_service.app.name}"
+  resource_id        = "service/${aws_ecs_cluster.kerberos[0].name}/${aws_ecs_service.app[0].name}"
   scalable_dimension = "ecs:service:DesiredCount"
   service_namespace  = "ecs"
 }
 
 resource "aws_appautoscaling_policy" "ecs_service_cpu" {
+  count = var.save_cost ? 0 : 1
+
   name               = "kerberos-${var.environment}-cpu"
   policy_type        = "TargetTrackingScaling"
-  resource_id        = aws_appautoscaling_target.ecs_service.resource_id
-  scalable_dimension = aws_appautoscaling_target.ecs_service.scalable_dimension
-  service_namespace  = aws_appautoscaling_target.ecs_service.service_namespace
+  resource_id        = aws_appautoscaling_target.ecs_service[0].resource_id
+  scalable_dimension = aws_appautoscaling_target.ecs_service[0].scalable_dimension
+  service_namespace  = aws_appautoscaling_target.ecs_service[0].service_namespace
 
   target_tracking_scaling_policy_configuration {
     target_value = 60

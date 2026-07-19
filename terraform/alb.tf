@@ -1,7 +1,9 @@
 resource "aws_security_group" "alb" {
+  count = var.save_cost ? 0 : 1
+
   name        = "kerberos-${var.environment}-alb"
   description = "Allows public HTTP traffic to the application load balancer"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = aws_vpc.main[0].id
 
   ingress {
     description = "Public HTTP"
@@ -25,10 +27,12 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_lb" "app" {
+  count = var.save_cost ? 0 : 1
+
   name               = "kerberos-${var.environment}"
   load_balancer_type = "application"
   internal           = false
-  security_groups    = [aws_security_group.alb.id]
+  security_groups    = [aws_security_group.alb[0].id]
   subnets            = values(aws_subnet.public)[*].id
 
   tags = {
@@ -37,11 +41,13 @@ resource "aws_lb" "app" {
 }
 
 resource "aws_lb_target_group" "app" {
+  count = var.save_cost ? 0 : 1
+
   name        = "kerberos-${var.environment}"
   port        = var.app_container_port
   protocol    = "HTTP"
   target_type = "ip"
-  vpc_id      = aws_vpc.main.id
+  vpc_id      = aws_vpc.main[0].id
 
   health_check {
     enabled             = true
@@ -53,12 +59,14 @@ resource "aws_lb_target_group" "app" {
 }
 
 resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.app.arn
+  count = var.save_cost ? 0 : 1
+
+  load_balancer_arn = aws_lb.app[0].arn
   port              = 80
   protocol          = "HTTP"
 
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.app.arn
+    target_group_arn = aws_lb_target_group.app[0].arn
   }
 }

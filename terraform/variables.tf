@@ -55,6 +55,11 @@ variable "ecs_container_insights_enabled" {
   default     = true
 }
 
+variable "save_cost" {
+  description = "When true, skip public serving resources such as the ALB, ECS service, and service autoscaling"
+  type        = bool
+  default     = false
+}
 
 variable "ecr_repository_name_echo" {
   description = "Name of the private ECR repository that stores the echo image"

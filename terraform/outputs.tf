@@ -12,27 +12,27 @@
 
 output "ecs_cluster_name" {
   description = "Name of the ECS cluster that will run Fargate workloads"
-  value       = aws_ecs_cluster.kerberos.name
+  value       = var.save_cost ? null : aws_ecs_cluster.kerberos[0].name
 }
 
 output "ecs_cluster_arn" {
   description = "ARN of the ECS cluster that will run Fargate workloads"
-  value       = aws_ecs_cluster.kerberos.arn
+  value       = var.save_cost ? null : aws_ecs_cluster.kerberos[0].arn
 }
 
 output "alb_dns_name" {
   description = "Public DNS name of the application load balancer"
-  value       = aws_lb.app.dns_name
+  value       = var.save_cost ? null : aws_lb.app[0].dns_name
 }
 
 output "ecs_service_name" {
   description = "Name of the ECS service running the application tasks"
-  value       = aws_ecs_service.app.name
+  value       = var.save_cost ? null : aws_ecs_service.app[0].name
 }
 
 output "vpc_id" {
   description = "VPC that hosts the load balancer and ECS service"
-  value       = aws_vpc.main.id
+  value       = var.save_cost ? null : aws_vpc.main[0].id
 }
 
 output "public_subnet_ids" {

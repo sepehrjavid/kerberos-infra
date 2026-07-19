@@ -6,6 +6,8 @@ locals {
 }
 
 resource "aws_vpc" "main" {
+  count = var.save_cost ? 0 : 1
+
   cidr_block           = var.vpc_cidr_block
   enable_dns_support   = true
   enable_dns_hostnames = true
@@ -16,7 +18,9 @@ resource "aws_vpc" "main" {
 }
 
 resource "aws_internet_gateway" "main" {
-  vpc_id = aws_vpc.main.id
+  count = var.save_cost ? 0 : 1
+
+  vpc_id = aws_vpc.main[0].id
 
   tags = {
     Name = "kerberos-${var.environment}-igw"
@@ -24,11 +28,11 @@ resource "aws_internet_gateway" "main" {
 }
 
 resource "aws_subnet" "public" {
-  for_each = {
+  for_each = var.save_cost ? {} : {
     for index, availability_zone in local.availability_zones : availability_zone => index
   }
 
-  vpc_id                  = aws_vpc.main.id
+  vpc_id                  = aws_vpc.main[0].id
   availability_zone       = each.key
   cidr_block              = cidrsubnet(var.vpc_cidr_block, 8, each.value)
   map_public_ip_on_launch = true
@@ -39,11 +43,11 @@ resource "aws_subnet" "public" {
 }
 
 resource "aws_subnet" "private" {
-  for_each = {
+  for_each = var.save_cost ? {} : {
     for index, availability_zone in local.availability_zones : availability_zone => index
   }
 
-  vpc_id            = aws_vpc.main.id
+  vpc_id            = aws_vpc.main[0].id
   availability_zone = each.key
   cidr_block        = cidrsubnet(var.vpc_cidr_block, 8, each.value + 10)
 
@@ -53,11 +57,13 @@ resource "aws_subnet" "private" {
 }
 
 resource "aws_route_table" "public" {
-  vpc_id = aws_vpc.main.id
+  count = var.save_cost ? 0 : 1
+
+  vpc_id = aws_vpc.main[0].id
 
   route {
     cidr_block = "0.0.0.0/0"
-    gateway_id = aws_internet_gateway.main.id
+    gateway_id = aws_internet_gateway.main[0].id
   }
 
   tags = {
@@ -69,10 +75,12 @@ resource "aws_route_table_association" "public" {
   for_each = aws_subnet.public
 
   subnet_id      = each.value.id
-  route_table_id = aws_route_table.public.id
+  route_table_id = aws_route_table.public[0].id
 }
 
 resource "aws_eip" "nat" {
+  count = var.save_cost ? 0 : 1
+
   domain = "vpc"
 
   tags = {
@@ -81,7 +89,9 @@ resource "aws_eip" "nat" {
 }
 
 resource "aws_nat_gateway" "main" {
-  allocation_id = aws_eip.nat.id
+  count = var.save_cost ? 0 : 1
+
+  allocation_id = aws_eip.nat[0].id
   subnet_id     = values(aws_subnet.public)[0].id
 
   tags = {
@@ -92,11 +102,13 @@ resource "aws_nat_gateway" "main" {
 }
 
 resource "aws_route_table" "private" {
-  vpc_id = aws_vpc.main.id
+  count = var.save_cost ? 0 : 1
+
+  vpc_id = aws_vpc.main[0].id
 
   route {
     cidr_block     = "0.0.0.0/0"
-    nat_gateway_id = aws_nat_gateway.main.id
+    nat_gateway_id = aws_nat_gateway.main[0].id
   }
 
   tags = {
@@ -108,5 +120,5 @@ resource "aws_route_table_association" "private" {
   for_each = aws_subnet.private
 
   subnet_id      = each.value.id
-  route_table_id = aws_route_table.private.id
+  route_table_id = aws_route_table.private[0].id
 }
